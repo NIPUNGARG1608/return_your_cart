@@ -82,10 +82,10 @@ if(hump&&!b.bump&&b.z>303){b.bump=true;if(v<427)return 'hump';let m=sqrt(1-17900
 if(abs(b.x)>396||b.z>868)return 'wide'
 if(b.z>=bay){
 if(abs(b.x-target)>77)return 'wide'
-if(v>354)return 'fast'
+if(v>(pick===0?490:354))return 'fast'
 return 'win'}
 }
-function shove(){if(mode!=='aim')return;if(abs(traffic())>1010&&Math.random()<.36){newCar(true);trafficCar.delay=R(.015,.09);trafficCar.v=R(690,950);trafficCar.target=R(590,1100);trafficCar.x=-trafficCar.dir*R(344,462)}else if(trafficCar.delay>0&&abs(traffic())<700&&Math.random()<.45){trafficCar.delay=.01;trafficCar.v=600;trafficCar.target=1000}ball=start(angle,power);mode='roll';total++;trail=[[0,0]];elapsed=0;beep(220,65,.22,.09,'triangle');beep(1550,500,.08,.025)}
+function shove(){if(mode!=='aim')return;if(pick!==2&&abs(traffic())>1010&&Math.random()<.36){newCar(true);trafficCar.delay=R(.015,.09);trafficCar.v=R(690,950);trafficCar.target=R(590,1100);trafficCar.x=-trafficCar.dir*R(344,462)}else if(trafficCar.delay>0&&abs(traffic())<700&&Math.random()<.45){trafficCar.delay=.01;trafficCar.v=600;trafficCar.target=1000}ball=start(angle,power);mode='roll';total++;trail=[[0,0]];elapsed=0;beep(220,65,.22,.09,'triangle');beep(1550,500,.08,.025)}
 function reset(next=false){if(next){n=1;power=71;angle=0;previous=[]}else{if(mode==='roll'||mode==='miss'){n++;previous=trail.slice()} }mode='aim';elapsed=0;ball=null;drag='';keys={}}
 function act(){drag='';if(mode==='aim')shove();else if(mode==='miss'||mode==='roll')reset();else if(mode==='win'&&elapsed>2.8){if(level===5){mode='end';elapsed=0;beep(640,120,.65,.07,'triangle')}else{level++;reset(true)}}else if(mode==='end'){restart()}}
 function tick(){
@@ -174,7 +174,7 @@ txt('TRY '+n,1134,87,16,white)
 rect(1177,66,45,29,'#413853',7);txt(mute?'OFF':'SFX',1199,86,14,white)
 rect(0,583,1280,217,grad(583,800,'#18152d00','#151427f5','#141326'))
 if(mode==='aim'){
-txt(hint,640,678,21,white)
+txt(['Express pass  •  The latch can handle a harder shove.','Self-scan bonus  •  Your wheels are aligned.','Staffed checkout  •  You get a head start on traffic.'][pick],640,678,21,white)
 txt('AIM',60,721,16,mint,'left');txt((angle<-.005?'L  ':angle>.005?'R  ':'')+Math.round(abs(angle)*180/PI)+'°',60,762,32,white,'left')
 txt('POWER',225,721,16,mint,'left');txt(Math.round(power)+'%',565,721,19,gold,'right')
 rect(225,744,340,10,'#504861',5);rect(225,744,power*3.4,10,gold,5);oval(225+power*3.4,749,11,11,white)
@@ -197,13 +197,74 @@ txt('ALL THAT FOR THIS?!',640,596,28,'#c03e39','center',900,'Arial Black')
 button(473,625,334,51,'DO IT AGAIN ANYWAY',mint)}
 }
 const routes=[
-['Cereal','rack','box'],['Baby care','baby','pair'],['Produce','pair','melon'],
-['Pet food','dog','box'],['Pet toys','dog','rack'],['Pet spa','dog','pair'],
-['Frozen','ice','rack'],['Gelato','ice','melon'],['Seafood','ice','gate'],
-['Bakery','bot','pair'],['Dairy','baby','bot'],['Deli','rack','gate'],
-['Houseware','belt','rack','box'],['Drinks','melon','belt','baby'],['Cleaning','bot','belt','pair'],
-['Toys','baby','dog','rack'],['Garden','pair','melon','dog'],['Electronics','gate','bot','gate'],
-['Express','pair','gate','pair'],['Self-scan','bot','rack','gate'],['Checkout','belt','baby','gate']]
+['Cereal','rack','box'],['Baby care','baby'],['Produce','melon','melon'],
+['Pet food','dog','dog'],['Pet toys','bounce','bounce'],['Pet spa','dryer','dryer'],
+['Frozen','ice'],['Gelato','syrup','syrup'],['Seafood','fish','fish'],
+['Bakery','oven','oven'],['Dairy','eggs','eggs'],['Deli','pair','pair'],
+['Stockroom','belt'],['Drinks','fizz','fizz'],['Cleaning','bot','bot'],
+['Toys','train','train'],['Garden','spray','spray'],['Electronics','magnet','magnet'],
+['Express','race','race','race'],['Self-scan','tag','tag','tag'],['Checkout','gate','gate','gate']]
+const names=['Bulk buys','Family lane','Farm fresh','Kibble club','Fetch zone','Blow dry','Deep freeze','Double scoop','Fresh catch','Hot trays','Egg delivery','Lunch rush','Freight line','Extra fizzy','Floor care','Model railway','Greenhouse','Power tools','Beat 7.5 s','Scan 3 tags','Staffed lane']
+let scans=0,still=0,passed=0
+function wipe(head,body){mode='crash';crashes++;keys={};drag='';elapsed=0;msg=head;tip=body;beep(150,39,.32,.12,'triangle')}
+function aisleBoxes(e,u){
+let {kind:k,side:s,time:q}=e
+switch(k){
+case 'bounce':return e.seq?[[s*72+40*sin(u*3),40*cos(u*3),34,30],[-s*66+42*cos(u*3),184+20*sin(u*3),26,24]]:[[107*sin(u*2.3),46*cos(u*3.1),20,19]]
+case 'dryer':return [[s*112,0,36,47]]
+case 'syrup':return [[-s*104,99,44,32]]
+case 'fish':return [[s*111*sin(u*2.7),38*sin(u*5.4),27,14]]
+case 'oven':{let w=43+132*clamp(sin(u*2.5)*1.8+.5,0,1);return [[s*(148-w/2),0,w/2,42],[-s*126,0,22,43]]}
+case 'eggs':return [[s*88,0,60,39]]
+case 'fizz':return [[s*99,0,47,34],...e.shots.map(a=>[s*(93-305*(q-a.at)),-83*(q-a.at),12,13])]
+case 'train':return Array.from({length:4},(_,i)=>[s*(((u*248+960)%960)-420-i*62),0,29,22])
+case 'spray':{let a=.98*sin(u*2.8);return Array.from({length:9},(_,i)=>[s*(141-i*24*cos(a)),i*24*sin(a),10,11])}
+case 'magnet':return [[s*116,0,32,45],[-s*121,0,27,40]]
+case 'race':return [[s*80,0,69,34]]
+}
+return []
+}
+const extraFails={
+bounce:['Fetch failed.','You were supposed to throw it back.'],dryer:['Blown away.','The deluxe wash includes a wind tunnel.'],
+syrup:['Stuck on dessert.','The floor is now caramel.'],fish:['You caught one!','With your face.'],
+oven:['Fresh out of the oven.','You’re toast.'],eggs:['Scrambled.','The deposit won’t cover a dozen.'],
+fizz:['Pop goes the deposit.','Someone shook the bottles.'],train:['The 7:59 is on time.','You weren’t.'],
+spray:['Watered and fed.','The ferns are thriving.'],magnet:['Attractive nuisance.','Turns out the cart is steel.'],
+race:['Express delivery failed.','You can afford to slow down a little.']}
+function routePhysics(){
+let wind=0,sticky=false
+for(let e of events){
+let d=e.z-mz,s=e.side
+if(e.kind==='dryer'&&abs(d)<158)wind-=s*(88+58*sin(driveTime*5+e.phase))
+if(e.kind==='magnet'&&abs(d)<187)wind+=s*clamp(128+s*mx,50,199)*(1-abs(d)/187)
+if(e.kind==='syrup'&&abs(d)<142&&abs(mx-s*57)<82)sticky=true
+if(e.kind==='tag'&&!e.got&&abs(d)<46&&abs(mx-s*79)<48){scans++;e.got=true;beep(640,1180,.12)}
+}
+return {wind,sticky}}
+function paintSpecial(e,boxes){
+let {kind:k,side:s,phase}=e
+if(k==='tag'&&!e.got){let x=s*79;glow(x,0,60,'#10df99');rect(x-31,-29,62,58,ink,7);rect(x-27,-25,54,50,mint,5);for(let j=0;j<11;j++)rect(x-21+j*4,-14,j%3+1,28,ink)}
+if(k==='syrup'&&e.phase!==0){for(let j=0;j<14;j++)oval(s*56+19*sin(j),j*19-125,61,38,j%2?'#e6956caa':'#f09c7adb');for(let j=0;j<12;j++)oval(s*56+sin(j*6)*41,j*20-120,12,4,'#fff5dc77')}
+if(k==='train'&&e.phase!==0){for(let h of [-14,14])line(-150,h,150,h,ink,5);for(let x=-140;x<150;x+=25)line(x,-18,x,18,'#8e6a62',6)}
+if(k==='eggs'&&e.phase!==0){for(let j=0;j<3;j++)line(-145,80+j*12,145,80+j*12,'#c39b76',5)}
+if(e.phase!==0&&(k==='dryer'||k==='magnet'))for(let j=0;j<16;j++){let p=(t*1.4+j*.12)%1,x=s*(k==='dryer'?78-214*p:-94+175*p);line(x,-110+j*14,x+16*s,-110+j*14,k==='dryer'?'#ffffffee':'#9763dd99',3)}
+for(let [x,z,w,h] of boxes){
+local(x,-z,1,()=>{
+switch(k){
+case 'bounce':oval(0,3,w,15,'#49233844');oval(0,-8,w,w,e.seq?'#ff9752':'#a6c22c');line(-w*.8,-4,w*.8,-13,white,3);break
+case 'fish':oval(0,3,29,11,'#14597d33');c.scale(s,1);c.rotate(sin(t*6)*.4);poly('#236ba4',-16,0,-35,-16,-35,16);oval(0,0,25,16,'#3c98bd');oval(11,-3,6,6,white);oval(13,-3,3,3,ink);break
+case 'syrup':oval(0,6,43,28,'#9d543a');for(let j=-1;j<2;j++)oval(j*22,-9+abs(j)*8,21,23,[pink,white,'#81c497'][j+1]);break
+case 'dryer':rect(-32,-46,64,92,'#317995',16);oval(0,0,30,30,ink);c.rotate(t*17);for(let j=0;j<4;j++){c.rotate(PI/2);oval(0,14,7,12,mint)}break
+case 'oven':rect(-w,-h,2*w,2*h,'#523031',5);for(let i=0;i<2*w-22;i+=24)for(let j of [-19,19]){oval(i-w+14,j,10,16,'#e69d45');line(i-w+9,j-5,i-w+18,j,gold,3)}break
+case 'eggs':rect(-w,-h,2*w,2*h,'#698376',8);for(let j=0;j<5;j++)for(let i of [-16,16])oval(j*22-44,i,10,14,white);break
+case 'fizz':if(w>20){crate(0,0,w,h);for(let j=-1;j<=1;j++)oval(j*26,0,11,13,pink)}else{c.rotate(s*1.2);rect(-9,-18,18,33,'#b73135',5);rect(-9,-9,18,14,white);rect(-5,-23,10,6,ink)}break
+case 'train':rect(-w,-h,2*w,2*h,ink,6);rect(-w+3,-h+3,2*w-6,2*h-8,x===boxes[0][0]?pink:'#4379a5',5);rect(-15,-14,30,22,gold,4);break
+case 'spray':oval(0,0,13,13,'#4baee0cb');oval(3,-4,5,4,white);break
+case 'magnet':rect(-w,-h,w*2,h*2,x*s>0?'#e85245':'#377dca',7);txt(x*s>0?'N':'S',0,10,27);break
+case 'race':for(let j=-1;j<=1;j++){let u=43*j;rect(u-18,10,36,12,ink,3);poly('#f77440',u-15,12,u,-23,u+15,12);line(u-6,-2,u+6,-2,white,5)}break
+}})}
+}
+
 const colors=['#ffbe45','#f487a8','#4ce2b5','#7bdafe','#ffad67','#ffda68','#cbadff','#67edd4','#ff866e']
 let floor=0,pick=1,mx=0,mz=0,mv=0,slide=0,driveTime=0,events=[],crashes=0,route=[],pointerX=0,lotTime=0,turn=1,bone=false,prize=null,lengthZ=0,trafficCar,impact=1
 const index=()=>floor*3+pick,finish=()=>lengthZ,center=i=>240+400*i,R=(a,b)=>a+Math.random()*(b-a),sign=()=>Math.random()<.5?-1:1,mix=(a,b,u)=>a+(b-a)*clamp(u,0,1)
@@ -211,17 +272,23 @@ function choose(){
 mode='choose';mx=mz=mv=slide=driveTime=0;events=[];keys={};drag='';elapsed=0
 }
 function enter(){
-choose();mode='drive'
+choose();mode='drive';scans=still=passed=0
 let z=400
-events=routes[index()].slice(1).map((kind,i)=>{
-let e={kind,z,side:sign(),time:-1,aim:0,rate:R(.84,1.18),phase:R(0,6),x:0,v:0,dz:0,target:0,wait:0,items:[],shots:[],chase:false}
+let layout=routes[index()].slice(1)
+if(bone&&floor===1&&pick!==0)layout.unshift('dog')
+let side=sign()
+events=layout.map((kind,i)=>{
+let e={kind,z,seq:i,side:i%2?-side:side,time:-1,aim:0,rate:R(.84,1.18),phase:R(0,6),x:0,v:0,dz:0,target:0,wait:0,items:[],shots:[],chase:false}
 if(kind==='ice'){e.z+=370;z+=830}
 if(kind==='belt'){e.z+=105;z+=240}
 if(kind==='rack'){
 for(let j=0;j<27;j++){
 let a=R(10,174)
 e.items.push({x:e.side*(149-a),z:R(-61,61)*(1-a/430),spin:R(-11,11),delay:R(0,.14),flight:R(.22,.39),h:R(35,104),type:j%3,k:colors[j%9]})}}
-if(kind==='baby'){e.count=Math.floor(R(2,5));e.next=0;z+=140}
+if(kind==='baby'){e.time=0;e.count=0;e.next=.52;z+=660}
+if(kind==='fizz')e.next=R(.1,.46)
+if(kind==='bounce')z+=140
+if(kind==='race')z-=83
 if(kind==='dog'){e.x=e.side*99;e.to=-e.x;e.v=R(110,320)}
 if(kind==='melon')z+=130
 z+=R(455,510);return e})
@@ -239,19 +306,20 @@ function obstacle(e){
 let {time:q,kind:k,side:s,aim}=e,u=driveTime*e.rate+e.phase
 if(k==='box')return [[s*74,0,73,43]]
 if(k==='rack')return e.items.flatMap(a=>{let [,z,h,v]=fall(a,q);return v>.84?[[mix(s*147,a.x,Math.min(1,v*.88)+Math.max(0,v-1)*.22),z,10,9]]:[]})
-if(k==='baby')return [[s*112,0,33,40],...e.shots.filter(a=>q-a.at>=a.fly&&q-a.at<a.fly+1.15).map(a=>[a.x,a.z,17,14])]
+if(k==='baby')return [...e.shots.filter(a=>q-a.at>=a.fly&&q-a.at<a.fly+.46).map(a=>[a.x,a.z,17,14])]
 if(k==='pair'){
+if(e.seq===1){let l=clamp((q-.93)*2.5,0,1);return [[-40-l*66,0,32,27],[40+l*66,0,32,27]]}
 let p=Math.max(0,q)*e.rate,d=38+47*clamp(1-abs(p-.53)*6,0,1),f=clamp((p-1.1)/.41,0,1)
 return [[mix(-d,s*65-38,f),0,32,27],[mix(d,s*65+38,f),0,32,27]]}
 if(k==='ice')return [[s*100,-280,46,30],[-s*105,240,41,30]]
-if(k==='melon')return [[110*sin(u*2.6),0,23,21],[-110*sin(u*2.6),178,23,21]]
+if(k==='melon')return e.seq?[[90*sin(u*3),45*cos(u*3),30,26]]:[[110*sin(u*2.6),0,23,21],[-110*sin(u*2.6),178,23,21]]
 if(k==='dog')return [[e.x,e.dz,32,19]]
 if(k==='gate'){let w=128*clamp((sin(u*2.23)+.24)*1.3,0,1);return [[-148+w/2,0,w/2,16],[148-w/2,0,w/2,16]]}
 if(k==='bot')return [[e.x,e.dz,36,28]]
 if(k==='belt')return [[s*101,-125,46,25],[-s*98,140,49,27]]
-return []
+return aisleBoxes(e,u)
 }
-const fails={
+const fails={...extraFails,
 ice:['Freshly frozen.','Your wheels kept going.'],rack:['Shelf life expired.','You are now part of the display.'],
 baby:['The baby chose violence.','A remarkable arm for someone who can’t walk.'],
 pair:['They haven’t met since Tuesday.','They’re still saying goodbye.'],box:['Some assembly required.','You just bought the whole display.'],
@@ -266,10 +334,15 @@ if(k==='dog'&&bone){e.chase=true;for(let i=0;i<2;i++)beep(330,99,.16,.14,'sawtoo
 if(e.time<0)return
 e.time+=dt;let q=e.time
 if(k==='rack'&&q>=.25&&q<.25+dt)for(let i=0;i<7;i++)beep(R(280,920),80,.11,.04,'triangle',i*.035)
-if(k==='baby'&&e.shots.length<e.count&&q>=e.next&&d> -145){
-let i=e.shots.length
-e.shots.push({x:clamp(mx+R(-12,12),-114,114),z:clamp(105-d,-142,150),at:q,fly:R(.46,.63),type:i%3})
-e.next+=R(.54,.78);beep(490,930,.13,.04)}
+if(k==='baby'){
+e.shots=e.shots.filter(a=>q-a.at<a.fly+.46)
+if(q>=e.next){
+let fly=R(.58,.81),direct=Math.random()<(still>.18?.97:.34)
+e.shots.push({x:direct?mx:clamp(mx+slide*.28+R(-57,57),-119,119),z:-d+(direct?0:mv*fly*R(.74,1.15)),at:q,fly,type:e.count++%3,from:mz-e.z+220,direct})
+e.next=q+R(.58,.91);beep(490,930,.13,.04)}}
+if(k==='fizz'){
+e.shots=e.shots.filter(a=>q-a.at<.82)
+if(q>e.next){e.shots.push({at:q});e.next=q+R(1.3,2.2);beep(425,91,.12)}}
 if(k==='dog'){
 if(e.chase){
 e.x=mix(e.x,mx,dt*13);e.dz=mix(e.dz,-d,dt*5.5)
@@ -280,19 +353,26 @@ if(abs(e.x-e.to)<1){e.to=-Math.sign(e.x||1)*R(78,119);e.v=R(120,395);e.wait=R(.1
 else {e.x+=clamp(e.to-e.x,-dt*e.v,dt*e.v);if(Math.random()<.009)e.v=R(75,410)}
 }
 e.dz=42*sin(q*e.rate*3+e.phase)}}
-if(k==='bot'){e.x=mix(e.x,q<.32?mx:e.aim,dt*5);if(q<.32)e.aim=mx;e.dz=-Math.min(115,130*q)}
+if(k==='bot'){e.x=mix(e.x,q<.28?mx:e.aim,dt*7);if(q<.28)e.aim=mx;e.dz=-Math.min(44,60*q)}
 }
 function drive(){
 driveTime+=dt
+still=Math.hypot(slide,mv)<18?still+dt:0
+let {wind,sticky}=routePhysics()
+if(index()===18&&driveTime>7.5)return wipe('Express lane closed.','The cashier clocked out.')
+if(index()===10&&events.some(e=>abs(mz-e.z+92)<20)&&Math.abs(mv)>175)return wipe('A dozen casualties.','Ease off over the ridges.')
 let ice=events.some(e=>e.kind==='ice'&&abs(mz-e.z)<526),belt=events.find(e=>e.kind==='belt'&&abs(mz-e.z)<225)
 let steer=(keys.ArrowRight||0)-(keys.ArrowLeft||0)
 if(drag==='drive')steer=clamp(((pointerX-640)/1.55-mx)/18,-1,1)
 if(ice)slide=clamp(slide+(steer*430-slide*.55)*dt,-293,293)
-else slide+=(steer*223+(belt?belt.side*124*sin(belt.phase+driveTime*2.8):0)-slide)*dt*18
+else slide+=(steer*(sticky?80:223)+wind+(belt?belt.side*124*sin(belt.phase+driveTime*2.8):0)-slide)*dt*18
 mx+=slide*dt
-if(abs(mx)>119){mx=clamp(mx,-119,119);slide*=ice?-.48:0}
+if(abs(mx)>119){
+mx=clamp(mx,-119,119)
+if(abs(slide)>68||abs(mv)>106)return wipe('You rearranged the shelf.','The store preferred it where it was.')
+slide=0}
 let desired=drag==='drive'||keys.ArrowUp?213:keys.ArrowDown?-153:0
-mv+=(desired-mv)*dt*(ice?(desired?1.22:.22):17)
+if(sticky)desired*=.42;mv+=(desired-mv)*dt*(ice?(desired?1.22:.22):17)
 mz=Math.max(0,mz+mv*dt)
 if(prize&&abs(mx-prize.x)<48&&abs(mz-prize.z)<50){bone=true;prize=null;beep(630,1280,.27)}
 for(let e of events){
@@ -303,9 +383,10 @@ if(e.chase){bone=false;msg='He smelled the bone.';tip='He took it. You can have 
 beep(185,40,.38,.13,'triangle');return
 }}
 if(mz>=finish()){
+if(index()===19&&scans<3)return wipe('Unscanned items.','The machine counted '+scans+' of 3 tags.')
 route.push(index());beep(490,960,.23)
 if(floor<6){floor++;choose()}
-else{level=5;turn=sign();stages[5][4]=turn;stages[5][2]=0;lotTime=0;reset(true);power=76;newCar(true)}
+else{level=5;turn=pick===1?0:sign();stages[5][4]=turn;stages[5][2]=0;lotTime=0;reset(true);power=pick===0?86:76;newCar(true);if(pick===2){trafficCar.x=-trafficCar.dir*1260;trafficCar.delay=2.7}}
 }}
 
 function product(x,y,k,fruit=false){
@@ -369,10 +450,10 @@ rect(x-w,y-h,w*2,h*2,'#72433c',5);rect(x-w+2,y-h-4,w*2-4,h*2-5,'#d99859',3)
 rect(x-7,y-h-4,14,h*2-5,'#ffcf8b');rect(x+12,y-15,22,13,white,2);for(let j=0;j<5;j++)rect(x+15+3*j,y-13,1,8,ink)}
 function encounter(e){
 let {kind:k,side:s,time:q}=e,y=560+mz-e.z
-if(y< -500||y>1290)return
+if(k!=='baby'&&(y< -500||y>1290))return
 let boxes=obstacle(e)
 local(640,y,1,()=>{
-if(k==='ice'){
+paintSpecial(e,boxes);if(k==='ice'){
 rect(-145,-526,290,1052,grad(-526,526,'#a9edf7d9','#5ec9ecda','#b5e9fae8'),24)
 for(let j=0;j<37;j++){let xx=sin(j*180)*113,yy=486-27*j;line(xx,yy,xx+26,yy-46,'#ffffff77',3);line(xx-7,yy,xx+8,yy-26,'#ffffff99',1)}
 for(let [x,z,w,h] of boxes){rect(x-w,-z-h,w*2,h*2,'#3593b4',6);rect(x-w+4,-z-h-4,w*2-8,h*2-9,white,5);txt('❄  ❄  ❄',x,-z,17,'#358abd')}return}
@@ -389,14 +470,14 @@ local(x,-z-h,1.12,()=>{c.rotate(a.spin*v)
 if(a.type===2){rect(-8,-11,16,22,a.k,3);rect(-8,-11,16,4,white,2);rect(-8,8,16,3,white);txt('★',0,4,10)}
 else product(0,0,a.k,a.type===1)})}return}
 if(k==='baby'){
-let x=s*112
+let x=s*105;c.save();c.translate(0,340-y)
 rect(x-32,-54,64,91,ink,20);rect(x-29,-52,58,82,'#ed73a0',19);oval(x,-7,24,31,white);oval(x,-27,22,23,'#f3b277');oval(x,-49,6,6,'#7e4929')
 for(let h of [-1,1])oval(x+h*8,-28,2,3,ink)
 oval(x,-17,7,6,'#329898')
 if(q>0&&q<1.9)bubble(x,-73,'YEET!')
-for(let a of e.shots){
-if(q-a.at>a.fly+1.15)continue
-let p=clamp((q-a.at)/a.fly,0,1),u=mix(x,a.x,p),v=-a.z*p
+c.restore();for(let a of e.shots){
+if(q-a.at>a.fly+.46)continue
+let p=clamp((q-a.at)/a.fly,0,1),u=mix(x,a.x,p),v=mix(-a.from,-a.z,p)
 oval(u,v+4,17,8,'#38243b55')
 local(u,v-105*sin(p*PI),.87,()=>{c.rotate(2*PI*p)
 if(a.type===1){rect(-12,-22,24,41,white,6);rect(-14,-23,28,9,'#49a3da',4);rect(-4,-32,8,10,gold,4);rect(-10,0,20,13,'#70d0ff');return}
@@ -409,8 +490,8 @@ if(k==='gate'){rect(x-w,-16,w*2,32,ink,7);rect(x-w+2,-15,Math.max(0,w*2-4),22,'#
 if(k==='belt')crate(x,-z,w,h)
 if(k==='bot'){oval(x,-z,38,34,'#223049');oval(x,-z-7,37,32,'#7693ad');oval(x,-z-8,33,28,'#33415b');oval(x,-z-13,13,10,'#8babc3');line(x-12,-z+8,x+12,-z+8,mint,4);for(let h of [-1,1])line(x+32*h,-z+11,x+46*h,-z+12+sin(t*38)*12,ink,4)}
 if(k==='box')displayRack(x,0,w,h)
-if(k==='pair'){let i=x===boxes[0][0]?0:1;person(x,0,i);if(q<.95||i===1)bubble(x,-104,i?q>1?'You first.':'I KNOW.':'No way.')}
-if(k==='melon'){oval(x,6-z,24,20,'#33224455');oval(x,-z,22,22,'#3d9358');for(let j=-1;j<2;j++)oval(x+j*12,-z,3,16,'#8cc84a');oval(x-7,-z-9,6,3,'#ffffffaa')}
+if(k==='pair'){let i=x===boxes[0][0]?0:1;person(x,0,e.seq?2-i:i);if(q<.95||i===1)bubble(x,-104,e.seq?(i?'Bye again!':'Oh wait.'):i?q>1?'You first.':'I KNOW.':'No way.')}
+if(k==='melon'){oval(x,6-z,w+2,w-2,'#33224455');oval(x,-z,w,w,'#3d9358');for(let j=-1;j<2;j++)oval(x+j*12,-z,3,16,'#8cc84a');oval(x-7,-z-9,6,3,'#ffffffaa')}
 if(k==='dog'){local(x,-z,1,()=>{c.scale((e.chase?mx:e.to)>x?1:-1,1);oval(0,7,35,12,'#29172955');line(-18,-12,-33,-22+7*sin(t*19),'#af592b',7);rect(-23,-23,46,29,'#de8036',12);rect(7,-24,6,27,pink);oval(20,-22,18,17,'#f3963c');oval(11,-32,8,12,'#854228');oval(34,-18,6,5,ink);oval(24,-25,3,3,ink)
 if(e.chase){if(mx<x)c.scale(-1,1);bubble(0,-55,'WOOF!')}})}
 }
@@ -439,15 +520,22 @@ local(x,367,1,()=>{
 oval(0,31,75,17,'#42263822')
 let a=sin(t*2+i)*3
 local(0,a,1,()=>{
-if(j===1||j===15){oval(0,0,48,41,'#d28444');for(let h of [-1,1]){oval(h*36,-32,17,18,'#a8682e');oval(h*17,-7,5,6,ink)}oval(0,11,21,15,white);oval(0,5,7,5,ink)}
+if(j===3){oval(0,6,63,35,'#a92f34');oval(0,-5,63,30,pink);oval(0,-7,51,21,'#75293d');for(let m=0;m<14;m++)oval(sin(m*2)*38,cos(m*3)*11-9,8,6,'#c68143');txt('★',0,33,22)}
+else if(j===4||j===5||j===7||j===8||j===9||j===10||j===13||j===15||j===17){let kind=routes[j][1];local(0,0,1.28,()=>paintSpecial({kind,side:1,phase:0},[[0,0,j===4?36:53,35]]))}
+else if(j===6){rect(-50,-42,100,84,'#6cb1df',18);txt('❄',0,25,81,white)}
+else if(j===11){person(-39,32,1);person(39,32,0)}
+else if(j===12)crate(0,0,59,42)
+else if(j===14){oval(0,7,60,48,ink);oval(0,-5,58,43,'#647793');oval(0,-8,51,37,'#384457');oval(0,-18,19,14,'#70859c');line(-13,9,13,9,mint,5)}
+else if(j===16){rect(-28,-7,56,49,'#c46b40',8);rect(-34,-12,68,18,'#ed864c',4);for(let a=-1;a<=1;a++)local(0,-9,1,()=>{c.rotate(a*.79);oval(0,-29,16,32,'#319c65');line(0,0,0,-48,'#2e7347',3)})}
+else if(j===1){oval(0,0,48,41,'#d28444');for(let h of [-1,1]){oval(h*36,-32,17,18,'#a8682e');oval(h*17,-7,5,6,ink)}oval(0,11,21,15,white);oval(0,5,7,5,ink)}
 else if(j===2||j===8||j===16){for(let m=0;m<6;m++)local(m*21-53,5-22*sin(m*.62),2.2,()=>product(0,0,colors[(m+j)%9],true))}
-else if(j>=18){rect(-62,-33,124,67,ink,6);for(let m=0;m<20;m++)rect(m*5-48,-22,m%3+1,40,white);txt('★ MART',0,61,19,ink)}
+else if(j===18){oval(0,0,49,49,ink);oval(0,0,43,43,gold);line(0,0,0,-34,ink,6);line(0,0,29*sin(t*3),-29*cos(t*3),pink,6)}else if(j===20){person(0,35,2);rect(-85,22,170,25,ink,5);txt('OPEN',0,41,18,mint)}else if(j===19){rect(-62,-33,124,67,ink,6);for(let m=0;m<20;m++)rect(m*5-48,-22,m%3+1,40,white);txt('★ MART',0,61,19,ink)}
 else {for(let m=0;m<3;m++)local((m-1)*48,-18*(m%2),2.25,()=>{c.rotate((m-1)*.22);product(0,0,colors[(j+m)%9])})}
 })})
 for(let h of [-1,1])line(x+110*h,75,x+110*h,167,ink,5)
 rect(x-149,154,298,104,'#32253c44',17);rect(x-149,145,298,104,ink,17);rect(x-144,150,288,94,i===pick? k:'#fff6df',13)
 rect(x-127,168,57,57,ink,11);txt(String(j+1).padStart(2,'0'),x-98,205,24,k);txt(routes[j][0],x+29,206,j===6?24:27,ink)
-for(let a=0;a<2;a++){let y=489+a*18+sin(t*4)*4;let k=i===pick?'#ed5241':'#ae9786';line(x-20,y,x,y-12,k,7);line(x,y-12,x+20,y,k,7)}
+rect(x-116,451,232,38,ink,12);txt(names[j],x,477,19,k);for(let a=0;a<1;a++){let y=520+a*18+sin(t*4)*4;let k=i===pick?'#ed5241':'#ae9786';line(x-20,y,x,y-12,k,7);line(x,y-12,x+20,y,k,7)}
 }
 basket(center(pick),593)
 rect(0,0,1280,115,ink)
@@ -472,8 +560,8 @@ for(let j=0;j<5;j++){
 let v=390+mz-j*455+h*48*sin(t+j)
 if(v< -45||v>835)continue
 let x=640+h*(333+21*sin(j*9+t*.5))
-if(j%2===1){displayRack(x,v,61,37);bubble(x,v-50,'SALE','#b82d41')}
-else{person(x,v,(j+1+h)%3);if(j===0)bubble(x,v-101,h>0?'Excuse me!':'Oh, sorry.')}
+if(j%2===1){if(ii%3===0)displayRack(x,v,61,37);else if(ii%3===1)crate(x,v,53,39);else for(let l=-1;l<=1;l++)local(x+l*32,v+12*sin(l),1.8,()=>product(0,0,colors[(ii+1+l)%9],true))}
+else{person(x,v,(j+1+h+ii)%3);if(j===0&&h===(ii%2?1:-1))bubble(x,v-101,['Half off?','Adorable!','Organic?','Sit!','Go fetch!','Fluffy!','Brrr.','One scoop.','Fresh?','Croissant?','Free range?','Next!','Heavy!','Diet?','Spotless.','Choo choo!','Nice fern.','Batteries?','Hurry up!','Beep.','Finally.'][ii])}
 }}
 for(let e of events)encounter(e)
 if(prize){let y=560+mz-prize.z;glow(640+prize.x,y,58,'#ffbc00aa');boneIcon(640+prize.x,y+sin(t*5)*5,1);for(let j=0;j<4;j++)txt('✦',640+prize.x+cos(t+j*1.57)*41,y+sin(t+j*1.57)*35,17,'#fff6ba')}basket(640+mx,560)
@@ -488,7 +576,7 @@ rect(0,96,1280,570,'#47143333')
 rect(140,259,1000,179,ink,22);txt(msg,640,329,34,gold);txt(tip,640,386,24,white)
 button(212,703,396,57,'CHANGE AISLE    [ ESC ]',white);button(675,703,391,57,'RETRY    [ SPACE ]',gold)
 }else{
-txt('Return your cart',48,721,25,gold,'left');txt('↑  Push    ↓  Reverse    ← →  Steer     /     Hold and drag to drive',48,761,19,white,'left')
+txt(index()===18?'EXPRESS    '+Math.max(0,7.5-driveTime).toFixed(1)+' s':index()===19?'SCANNED    '+scans+' / 3':names[ii],48,721,25,gold,'left');txt('↑  Push    ↓  Reverse    ← →  Steer     /     Hold and drag to drive',48,761,19,white,'left')
 button(952,705,284,58,'AISLES    [ ESC ]',white)
 }}
 txt('LEG   '+(floor+1)+' / 7',1085,57,18,mint)
